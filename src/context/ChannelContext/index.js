@@ -67,6 +67,52 @@ export const ChannelProvider = ({ children }) => {
     dispatch({ type: "DELETE_CHANNEL", payload: channelId });
   };
 
+  const deleteChannel = async (channelId) => {
+    setStatus("loading");
+    let isDbDeleted = false;
+    try {
+      // 1. Delete channel record from database first to ensure transactional consistency
+      const { error: dbError } = await supabase
+        .from("channels")
+        .delete()
+        .eq("id", channelId);
+
+      if (dbError) throw dbError;
+      isDbDeleted = true;
+
+      // 2. Storage cleanup: list and remove attachments for this channel
+      const { data: files, error: listError } = await supabase.storage
+        .from("images")
+        .list(channelId.toString());
+
+      if (listError) throw listError;
+
+      if (files && files.length > 0) {
+        const filePaths = files.map((file) => `${channelId}/${file.name}`);
+        const { error: removeError } = await supabase.storage
+          .from("images")
+          .remove(filePaths);
+
+        if (removeError) throw removeError;
+      }
+
+      dispatch({ type: "DELETE_CHANNEL", payload: channelId });
+      setSelectedChannel("");
+      setModal(null);
+      return { success: true };
+    } catch (err) {
+      console.error("Failed to delete channel:", err);
+      if (isDbDeleted) {
+        dispatch({ type: "DELETE_CHANNEL", payload: channelId });
+        setSelectedChannel("");
+        setModal(null);
+      }
+      return { success: false, error: err };
+    } finally {
+      setStatus("idle");
+    }
+  };
+
   const playTrack = async ({ position, duration }) => {
     await supabase
       .from("channels")
@@ -168,6 +214,7 @@ export const ChannelProvider = ({ children }) => {
     setStatus,
     createChannel,
     removeChannel,
+    deleteChannel,
     playTrack,
     pauseTrack,
     updateTrack,
