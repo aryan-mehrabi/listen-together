@@ -20,7 +20,12 @@ const Channel = () => {
     subscribePresenceChannel,
     channelPresence,
   } = useChannel();
-  const { fetchMessages, subscribeMessagesChannel } = useMessage();
+  const {
+    fetchMessages,
+    subscribeMessagesChannel,
+    hasUnreadMessages,
+    setHasUnreadMessages,
+  } = useMessage();
   const { fetchChannelsMember, subscribeChannelsMember } = useMember();
   const { setRightSidebar, rightSidebar } = useRightSidebar();
   const isMobile = useMediaQuery();
@@ -54,9 +59,18 @@ const Channel = () => {
   }, [isMobile]);
 
   useEffect(() => {
+    if (rightSidebar === "" || !isMobile) {
+      if (hasUnreadMessages) {
+        setHasUnreadMessages(false);
+      }
+    }
+  }, [rightSidebar, isMobile, hasUnreadMessages, setHasUnreadMessages]);
+
+  useEffect(() => {
     let unsubscribeMessages;
     let unsubscribeMembers;
     if (selectedChannel) {
+      setHasUnreadMessages(false);
       fetchChannel(selectedChannel);
       if (!channelPresence.current) {
         subscribePresenceChannel(selectedChannel);
