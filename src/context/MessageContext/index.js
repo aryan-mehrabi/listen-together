@@ -17,6 +17,7 @@ export const MessageProvider = ({ children }) => {
   const [attachments, setAttachments] = useState([]);
   const [track, setTrack] = useState(null);
   const [hasNext, setHasNext] = useState(false);
+  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const conversionContainerElement = useRef(null);
   const messageInputRef = useRef(null);
   const { users } = useUser();
@@ -141,6 +142,9 @@ export const MessageProvider = ({ children }) => {
               type: "INSERT_MESSAGE",
               payload: { ...payload.new, ...data },
             });
+            if (payload.new.user_id !== userId) {
+              setHasUnreadMessages(true);
+            }
           }
         }
       )
@@ -237,6 +241,8 @@ export const MessageProvider = ({ children }) => {
     subscribeMessagesChannel,
     conversionContainerElement,
     hasNext,
+    hasUnreadMessages,
+    setHasUnreadMessages,
     messageInputRef,
   };
   return (
